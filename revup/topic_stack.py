@@ -532,7 +532,13 @@ class TopicStack:
             except ValueError:
                 return None
 
-        head = review.new_commits[-1]
+        # A review that isn't being pushed may have no new_commits (e.g. a skipped rebase), and
+        # its head is whatever is already on the remote.
+        head = (
+            GitCommitHash(review.pr_info.headRefOid)
+            if recovering is not None
+            else review.new_commits[-1]
+        )
         if recovering is not None:
             diff_base = recovering
             summary = (
