@@ -56,7 +56,7 @@ def relative_topics(topics: TopicStack) -> dict[str, str]:
     ret = {}
     for name, topic in topics.topics.items():
         relative = topics.relative_in_stack(
-            single_tag(topic, "relative topic", topic.tags[TAG_RELATIVE])
+            single_tag(topic, "relative topic", topic.tags[TAG_RELATIVE]), name
         )
         if relative:
             ret[name] = relative

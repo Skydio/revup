@@ -301,6 +301,26 @@ class TestUploadRelativeTopics:
             assert review.base_ref == root_hash
 
     @async_test
+    async def test_misspelled_relative_suggests_close_match(self):
+        async with GitTestEnvironment() as env:
+            await setup_repo(env)
+            await env.commit("a\n\nTopic: foo_bar", {"a.txt": "a"})
+            await env.commit("b\n\nTopic: child\nRelative: foo-bar", {"b.txt": "b"})
+
+            with pytest.raises(RevupUsageException, match="Did you mean 'foo_bar'"):
+                await run_upload_pipeline(env)
+
+    @async_test
+    async def test_missing_relative_close_to_own_name_treated_as_merged(self):
+        async with GitTestEnvironment() as env:
+            await setup_repo(env)
+            await env.commit("a\n\nTopic: feature-2\nRelative: feature-1", {"a.txt": "a"})
+
+            topics = await run_upload_pipeline(env)
+
+            assert topics.topics["feature-2"].relative_topic is None
+
+    @async_test
     async def test_multiple_relative_tags_raises(self):
         async with GitTestEnvironment() as env:
             await setup_repo(env)

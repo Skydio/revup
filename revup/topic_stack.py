@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import difflib
 import logging
 import re
 import subprocess
@@ -663,14 +664,22 @@ class TopicStack:
                 add_tags(self.topics[name].tags, parsed_tags)
         self.populated = True
 
-    def relative_in_stack(self, relative: str | None) -> str:
+    def relative_in_stack(self, relative: str | None, topic_name: str = "") -> str:
         """
         Return the given relative topic name if it's in the stack, otherwise "" since a missing
-        relative topic is assumed to have been merged.
+        relative topic is assumed to have been merged. Raise if the missing name is close to
+        another topic in the stack, since that is far more likely a typo than a merged topic.
         """
         if relative is None:
             return ""
         if relative not in self.topics:
+            candidates = [name for name in self.topics if name != topic_name]
+            matches = difflib.get_close_matches(relative, candidates, n=1, cutoff=0.8)
+            if matches:
+                raise RevupUsageException(
+                    f"Relative topic '{relative}' not found in stack. Did you mean"
+                    f" '{matches[0]}'? (If '{relative}' already merged, remove the Relative tag.)"
+                )
             logging.warning(
                 f"Relative topic '{relative}' not found in stack, assuming it was merged"
             )
@@ -756,7 +765,7 @@ class TopicStack:
                 # all the base branches for the relative topic. However it can't specify
                 # any base branches the relative topic doesn't have.
                 relative_topic = self.relative_in_stack(
-                    single_tag(topic, "relative topic", relative_tags(topic))
+                    single_tag(topic, "relative topic", relative_tags(topic)), name
                 )
 
             if self.forge and self.forge.is_fork:
